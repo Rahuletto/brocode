@@ -27,8 +27,7 @@ const generateToneData = (freq: number, duration: number): Float32Array => {
         1.0 -
         Config.AM_MODULATION_DEPTH +
         Config.AM_MODULATION_DEPTH *
-          (0.5 +
-            0.5 * Math.sin(2 * Math.PI * Config.AM_MODULATION_FREQ * time));
+          (0.5 + 0.5 * Math.sin(2 * Math.PI * Config.AM_MODULATION_FREQ * time));
     }
 
     sampleValue = sineValue * amMultiplier * baseAmplitude;
@@ -54,15 +53,10 @@ function bufferToWaveNode(channelData: Float32Array): Buffer {
   const dataSize = channelData.length * numOfChan * bytesPerSample;
   const fileSize = dataSize + 44;
   const buffer = Buffer.alloc(fileSize);
-  const view = new DataView(
-    buffer.buffer,
-    buffer.byteOffset,
-    buffer.byteLength
-  );
+  const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
   let pos = 0;
   function setString(str: string) {
-    for (let i = 0; i < str.length; i++)
-      view.setUint8(pos++, str.charCodeAt(i));
+    for (let i = 0; i < str.length; i++) view.setUint8(pos++, str.charCodeAt(i));
   }
   function setUint16(data: number) {
     view.setUint16(pos, data, true);
@@ -98,8 +92,7 @@ export async function action({ request }: ActionFunctionArgs) {
   try {
     const formData = await request.formData();
     const message = formData.get("message") as string;
-    if (!message)
-      return Response.json({ error: "Message required" }, { status: 400 });
+    if (!message) return Response.json({ error: "Message required" }, { status: 400 });
 
     console.log(`[Server Encode AM Melodic] Encoding: "${message}"`);
     const binaryMessage = textToBinary(message);
@@ -111,17 +104,15 @@ export async function action({ request }: ActionFunctionArgs) {
 
     const numBits = fecBinaryMessage.length;
     const totalDuration =
-      Config.SYNC_TONE_DURATION +
-      numBits * Config.BIT_DURATION +
-      Config.END_TONE_DURATION;
+      Config.SYNC_TONE_DURATION + numBits * Config.BIT_DURATION + Config.END_TONE_DURATION;
     const numSamples = Math.floor(totalDuration * Config.SAMPLE_RATE);
     console.log(
-      `[Enc AM Melodic] Config: SR=${Config.SAMPLE_RATE}, BR=${Config.BIT_RATE}, F0=${Config.FREQ_0}, F1=${Config.FREQ_1}, AM=${Config.ADD_AM_MODULATION}`
+      `[Enc AM Melodic] Config: SR=${Config.SAMPLE_RATE}, BR=${Config.BIT_RATE}, F0=${Config.FREQ_0}, F1=${Config.FREQ_1}, AM=${Config.ADD_AM_MODULATION}`,
     );
     console.log(
       `[Enc AM Melodic] Bits: ${numBits}. Duration: ${totalDuration.toFixed(
-        3
-      )}s, Samples: ${numSamples}`
+        3,
+      )}s, Samples: ${numSamples}`,
     );
 
     const channelData = new Float32Array(numSamples);
@@ -140,24 +131,16 @@ export async function action({ request }: ActionFunctionArgs) {
         currentOffset += spaceLeft;
         console.warn(`[Enc AM Melodic] Tone truncated.`);
       }
-      if (isEndTone)
-        console.log(
-          `[Enc AM Melodic] Added End Tone. Offset: ${currentOffset}`
-        );
+      if (isEndTone) console.log(`[Enc AM Melodic] Added End Tone. Offset: ${currentOffset}`);
     };
 
     addToneData(Config.SYNC_TONE_FREQ, Config.SYNC_TONE_DURATION);
     for (let i = 0; i < numBits; i++) {
-      addToneData(
-        fecBinaryMessage[i] === "0" ? Config.FREQ_0 : Config.FREQ_1,
-        Config.BIT_DURATION
-      );
+      addToneData(fecBinaryMessage[i] === "0" ? Config.FREQ_0 : Config.FREQ_1, Config.BIT_DURATION);
     }
     addToneData(Config.END_TONE_FREQ, Config.END_TONE_DURATION, true);
 
-    console.log(
-      `[Enc AM Melodic] Finished. Offset ${currentOffset} / ${numSamples}.`
-    );
+    console.log(`[Enc AM Melodic] Finished. Offset ${currentOffset} / ${numSamples}.`);
 
     const wavBuffer = bufferToWaveNode(channelData);
     const base64Data = wavBuffer.toString("base64");
@@ -165,6 +148,6 @@ export async function action({ request }: ActionFunctionArgs) {
       audioData: base64Data,
       fileName: `encoded_melodic.wav`,
     });
-  } catch (error) {}
+  } catch {}
   return Response.json({ error: "Unknown encoding error." }, { status: 500 });
 }

@@ -15,9 +15,7 @@ const binaryToText = (binary: string): string => {
   const validLength = binary.length - (binary.length % 8);
   const validBinary = binary.substring(0, validLength);
   if (validLength !== binary.length)
-    console.warn(
-      `[binaryToText] Truncated ${binary.length - validLength} bits.`
-    );
+    console.warn(`[binaryToText] Truncated ${binary.length - validLength} bits.`);
   if (!validBinary) {
     console.warn("[binaryToText] No valid binary after length check.");
     return "";
@@ -26,7 +24,7 @@ const binaryToText = (binary: string): string => {
   if (!bytes) return "";
   console.log(`[binaryToText] Processing ${bytes.length} bytes.`);
   return bytes
-    .map((byte, index) => {
+    .map((byte) => {
       try {
         const charCode = parseInt(byte, 2);
         if (
@@ -49,11 +47,7 @@ const binaryToText = (binary: string): string => {
     .join("");
 };
 
-const goertzel = (
-  samples: Float32Array,
-  freq: number,
-  sampleRate: number
-): number => {
+const goertzel = (samples: Float32Array, freq: number, sampleRate: number): number => {
   if (samples.length === 0) return 0;
   const k = Math.floor(0.5 + (samples.length * freq) / sampleRate);
   const omega = (2.0 * Math.PI * k) / samples.length;
@@ -120,11 +114,7 @@ function parseWavBuffer(wavBuffer: Buffer): {
       dataChunkSize = 0;
     let currentOffset = 12;
     while (currentOffset < wavBuffer.length - 8) {
-      const chunkId = wavBuffer.toString(
-        "utf8",
-        currentOffset,
-        currentOffset + 4
-      );
+      const chunkId = wavBuffer.toString("utf8", currentOffset, currentOffset + 4);
       const chunkSize = wavBuffer.readUInt32LE(currentOffset + 4);
       if (chunkId === "data") {
         dataChunkOffset = currentOffset + 8;
@@ -147,8 +137,7 @@ function parseWavBuffer(wavBuffer: Buffer): {
     }
     const bytesPerSample = bitsPerSample / 8;
     const numSamples = Math.floor(dataChunkSize / bytesPerSample / numChannels);
-    if (numSamples <= 0)
-      return { channelData: null, sampleRate: null, error: "No samples." };
+    if (numSamples <= 0) return { channelData: null, sampleRate: null, error: "No samples." };
     const samples = new Float32Array(numSamples);
     for (let i = 0; i < numSamples; i++) {
       const byteOffset = dataChunkOffset + i * bytesPerSample;
@@ -165,9 +154,7 @@ function parseWavBuffer(wavBuffer: Buffer): {
     return {
       channelData: null,
       sampleRate: null,
-      error: `WAV Parse Error: ${
-        err instanceof Error ? err.message : "Unknown"
-      }`,
+      error: `WAV Parse Error: ${err instanceof Error ? err.message : "Unknown"}`,
     };
   }
 }
@@ -190,8 +177,6 @@ function decodeMp3(mp3Data: Buffer): {
 
     const numChannels = 1; // Assuming mono audio
     const fileSampleRate = 44100; // You might need to adjust this based on your audio source
-    const bitsPerSample = 16;
-    const bytesPerSample = bitsPerSample / 8;
     const numSamples = buffer.length / numChannels;
 
     const samples = new Float32Array(numSamples);
@@ -206,20 +191,16 @@ function decodeMp3(mp3Data: Buffer): {
     return {
       channelData: null,
       sampleRate: null,
-      error: `MP3 Decode Error: ${
-        error instanceof Error ? error.message : "Unknown"
-      }`,
+      error: `MP3 Decode Error: ${error instanceof Error ? error.message : "Unknown"}`,
     };
   }
 }
 
 function performDecoding(
   channelData: Float32Array,
-  fileSampleRate: number
+  fileSampleRate: number,
 ): { decodedText: string; error?: string } {
-  console.log(
-    `[Server Decode] Starting. SR=${fileSampleRate}, Samples=${channelData.length}`
-  );
+  console.log(`[Server Decode] Starting. SR=${fileSampleRate}, Samples=${channelData.length}`);
   if (fileSampleRate !== Config.SAMPLE_RATE)
     return {
       decodedText: "",
@@ -230,17 +211,12 @@ function performDecoding(
   const bitDurationSamples = Config.BIT_DURATION_SAMPLES;
   const syncSamples = Config.SYNC_SAMPLES;
 
-  const requiredSyncEnergy =
-    GOERTZEL_ENERGY_THRESHOLD * SYNC_DETECTION_MULTIPLIER;
+  const requiredSyncEnergy = GOERTZEL_ENERGY_THRESHOLD * SYNC_DETECTION_MULTIPLIER;
 
   console.log(
-    `[Server Decode] Bit Samples: ${bitDurationSamples.toFixed(
-      1
-    )}, Sync Samples: ${syncSamples}`
+    `[Server Decode] Bit Samples: ${bitDurationSamples.toFixed(1)}, Sync Samples: ${syncSamples}`,
   );
-  console.log(
-    `[Server Decode] Req Sync E > ${requiredSyncEnergy.toExponential(3)}`
-  );
+  console.log(`[Server Decode] Req Sync E > ${requiredSyncEnergy.toExponential(3)}`);
 
   let syncIndex = -1;
   const syncSearchEnd = channelData.length - syncSamples;
@@ -253,25 +229,15 @@ function performDecoding(
     maxSyncEnergy = Math.max(maxSyncEnergy, energy);
     if (energy > requiredSyncEnergy) {
       syncIndex = i;
-      console.log(
-        `[Server Decode] Sync found @ index ${syncIndex}, E=${energy.toExponential(
-          3
-        )}`
-      );
+      console.log(`[Server Decode] Sync found @ index ${syncIndex}, E=${energy.toExponential(3)}`);
       break;
     }
   }
   if (syncIndex === -1) {
-    console.warn(
-      `[Server Decode] Sync NOT found (Max E: ${maxSyncEnergy.toExponential(
-        3
-      )}).`
-    );
+    console.warn(`[Server Decode] Sync NOT found (Max E: ${maxSyncEnergy.toExponential(3)}).`);
     return {
       decodedText: "",
-      error: `Sync tone not detected (Max E: ${maxSyncEnergy.toExponential(
-        3
-      )})`,
+      error: `Sync tone not detected (Max E: ${maxSyncEnergy.toExponential(3)})`,
     };
   }
 
@@ -279,27 +245,19 @@ function performDecoding(
   const maxBitsToDecode = 20000;
   let bitsDecoded = 0;
 
-  console.log(
-    `[Server Decode] Starting bit decoding from sample index ${bitIndex}`
-  );
+  console.log(`[Server Decode] Starting bit decoding from sample index ${bitIndex}`);
 
-  while (
-    bitIndex + bitDurationSamples <= channelData.length &&
-    bitsDecoded < maxBitsToDecode
-  ) {
+  while (bitIndex + bitDurationSamples <= channelData.length && bitsDecoded < maxBitsToDecode) {
     const currentBitStart = Math.floor(bitIndex);
     const currentBitEnd = Math.min(
       currentBitStart + Math.floor(bitDurationSamples),
-      channelData.length
+      channelData.length,
     );
-    const analysisStart =
-      currentBitStart + Math.floor(bitDurationSamples * 0.15);
+    const analysisStart = currentBitStart + Math.floor(bitDurationSamples * 0.15);
     const analysisEnd = currentBitEnd - Math.floor(bitDurationSamples * 0.15);
 
     if (analysisStart >= analysisEnd || currentBitEnd <= currentBitStart) {
-      console.warn(
-        `[Server Decode] Invalid window @ bit ${bitsDecoded}. Stop.`
-      );
+      console.warn(`[Server Decode] Invalid window @ bit ${bitsDecoded}. Stop.`);
       break;
     }
     const segment = channelData.subarray(analysisStart, analysisEnd);
@@ -322,24 +280,22 @@ function performDecoding(
       console.log(
         `[Server Decode] Bit ${bitsDecoded - 1} -> ${bit}. Total Binary (${
           binaryMessage.length
-        }): "${binaryMessage.slice(-80)}..."`
+        }): "${binaryMessage.slice(-80)}..."`,
       );
     }
   }
 
   if (bitsDecoded >= maxBitsToDecode)
-    console.warn(
-      `[Server Decode] Loop STOPPED by max bit limit (${maxBitsToDecode}).`
-    );
+    console.warn(`[Server Decode] Loop STOPPED by max bit limit (${maxBitsToDecode}).`);
   else
     console.log(
-      `[Server Decode] Loop STOPPED by buffer end or invalid segment after ${bitsDecoded} bits.`
+      `[Server Decode] Loop STOPPED by buffer end or invalid segment after ${bitsDecoded} bits.`,
     );
   console.log(`[Server Decode] Total raw bits found: ${bitsDecoded}`);
   console.log(
     `[Server Decode] Raw Binary END (${
       binaryMessage.length
-    } bits): "...${binaryMessage.slice(-160)}"`
+    } bits): "...${binaryMessage.slice(-160)}"`,
   );
 
   if (bitsDecoded < 8)
@@ -373,10 +329,7 @@ export async function action({ request }: ActionFunctionArgs) {
   });
 
   try {
-    const formData = await unstable_parseMultipartFormData(
-      request,
-      uploadHandler
-    );
+    const formData = await unstable_parseMultipartFormData(request, uploadHandler);
     const audioFile = formData.get("audioFile") as File | null;
 
     if (!audioFile || typeof audioFile.arrayBuffer !== "function") {
@@ -388,10 +341,7 @@ export async function action({ request }: ActionFunctionArgs) {
     let parseError: string | undefined = undefined;
 
     // Handle WAV files (either original or converted)
-    if (
-      audioFile.type.startsWith("audio/wav") ||
-      audioFile.type.startsWith("audio/wave")
-    ) {
+    if (audioFile.type.startsWith("audio/wav") || audioFile.type.startsWith("audio/wave")) {
       const arrayBuffer = await audioFile.arrayBuffer();
       const fileBuffer = Buffer.from(arrayBuffer);
       const wavResult = parseWavBuffer(fileBuffer);
@@ -414,16 +364,14 @@ export async function action({ request }: ActionFunctionArgs) {
         // Convert to WAV client-side before sending
         return Response.json(
           { error: "Please convert audio to WAV format before uploading" },
-          { status: 400 }
+          { status: 400 },
         );
       } catch (e) {
         return Response.json(
           {
-            error: `Audio conversion failed: ${
-              e instanceof Error ? e.message : "Unknown"
-            }`,
+            error: `Audio conversion failed: ${e instanceof Error ? e.message : "Unknown"}`,
           },
-          { status: 400 }
+          { status: 400 },
         );
       }
     }
@@ -432,19 +380,13 @@ export async function action({ request }: ActionFunctionArgs) {
     if (parseError || !channelData || sampleRate === null) {
       return Response.json(
         { error: `Audio Parse Fail: ${parseError || "Unknown"}` },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    const { decodedText, error: decodeError } = performDecoding(
-      channelData,
-      sampleRate
-    );
+    const { decodedText, error: decodeError } = performDecoding(channelData, sampleRate);
     if (decodeError) {
-      return Response.json(
-        { error: `Decode Fail: ${decodeError}` },
-        { status: 500 }
-      );
+      return Response.json({ error: `Decode Fail: ${decodeError}` }, { status: 500 });
     }
 
     return Response.json({
@@ -457,11 +399,9 @@ export async function action({ request }: ActionFunctionArgs) {
     }
     return Response.json(
       {
-        error: `Server Error: ${
-          error instanceof Error ? error.message : "Unknown"
-        }`,
+        error: `Server Error: ${error instanceof Error ? error.message : "Unknown"}`,
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

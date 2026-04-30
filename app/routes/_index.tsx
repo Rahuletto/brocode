@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, act } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useFetcher, useLocation, useNavigate } from "@remix-run/react";
 import { MetaFunction } from "@remix-run/node";
 import { SAMPLE_RATE } from "../config/audioConfig";
@@ -8,13 +8,10 @@ export const meta: MetaFunction = () => {
   return [{ title: "Audio Text Encoder/Decoder" }];
 };
 
-function base64ToBlob(
-  base64: string,
-  contentType: string = "audio/wav"
-): Blob | null {
+function base64ToBlob(base64: string, contentType: string = "audio/wav"): Blob | null {
   try {
     const byteCharacters = atob(base64);
-    const byteNumbers = new Array(byteCharacters.length);
+    const byteNumbers = Array.from({ length: byteCharacters.length });
     for (let i = 0; i < byteCharacters.length; i++) {
       byteNumbers[i] = byteCharacters.charCodeAt(i);
     }
@@ -35,15 +32,13 @@ export default function IndexPage() {
   const [isDecoding, setIsDecoding] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("encode");
-  const location = useLocation()
+  const location = useLocation();
   const navigate = useNavigate();
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  type EncodeResponse =
-    | { audioData: string; fileName: string }
-    | { error: string };
+  type EncodeResponse = { audioData: string; fileName: string } | { error: string };
   const encodeFetcher = useFetcher<EncodeResponse>();
   type DecodeResponse = { decodedText: string } | { error: string };
   const decodeFetcher = useFetcher<DecodeResponse>();
@@ -51,12 +46,10 @@ export default function IndexPage() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
-        if (
-          !audioContextRef.current ||
-          audioContextRef.current.state === "closed"
-        )
-          audioContextRef.current = new (window.AudioContext ||
-            (window as any).webkitAudioContext)({ sampleRate: SAMPLE_RATE });
+        if (!audioContextRef.current || audioContextRef.current.state === "closed")
+          audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)(
+            { sampleRate: SAMPLE_RATE },
+          );
       } catch (e) {
         console.error("AC error.", e);
         setErrorMessage("Web Audio API not supported.");
@@ -65,22 +58,20 @@ export default function IndexPage() {
 
     return () => {
       if (audioContextRef.current && audioContextRef.current.state !== "closed")
-        audioContextRef.current
-          .close()
-          .catch((e) => console.error("Error closing AC:", e));
+        audioContextRef.current.close().catch((e) => console.error("Error closing AC:", e));
     };
   }, []);
 
   useEffect(() => {
-    navigate(`#${activeTab}`)
-  }, [activeTab])
+    navigate(`#${activeTab}`);
+  }, [activeTab]);
 
   useEffect(() => {
     const hash = location.hash.substring(1);
-    if (hash === 'decode') {
-      setActiveTab('decode');
+    if (hash === "decode") {
+      setActiveTab("decode");
     } else {
-      setActiveTab('encode');
+      setActiveTab("encode");
     }
   }, [location.hash]);
 
@@ -96,14 +87,8 @@ export default function IndexPage() {
     }
     if (encodeFetcher.data && encodeFetcher.state === "idle") {
       let newErrorMessage: string | null = null;
-      if (
-        typeof encodeFetcher.data === "object" &&
-        encodeFetcher.data !== null
-      ) {
-        if (
-          "audioData" in encodeFetcher.data &&
-          typeof encodeFetcher.data.audioData === "string"
-        ) {
+      if (typeof encodeFetcher.data === "object" && encodeFetcher.data !== null) {
+        if ("audioData" in encodeFetcher.data && typeof encodeFetcher.data.audioData === "string") {
           const blob = base64ToBlob(encodeFetcher.data.audioData);
           if (blob) {
             try {
@@ -144,10 +129,7 @@ export default function IndexPage() {
       setIsDecoding(false);
     }
     if (decodeFetcher.data && decodeFetcher.state === "idle") {
-      if (
-        typeof decodeFetcher.data === "object" &&
-        decodeFetcher.data !== null
-      ) {
+      if (typeof decodeFetcher.data === "object" && decodeFetcher.data !== null) {
         if (
           "decodedText" in decodeFetcher.data &&
           typeof decodeFetcher.data.decodedText === "string"
@@ -178,21 +160,18 @@ export default function IndexPage() {
     formData.append("message", messageToEncode);
     encodeFetcher.submit(formData, { method: "post", action: "/api/encode" });
   }, [messageToEncode, encodeFetcher, isEncoding]);
-  const handleAudioUpload = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const file = event.target.files?.[0];
-      setUploadedFile(file || null);
-      setDecodedMessage("");
-      setErrorMessage(null);
-      if (file) {
-        const tempUrl = URL.createObjectURL(file);
-        setAudioSrc(tempUrl);
-      } else {
-        setAudioSrc(null);
-      }
-    },
-    []
-  );
+  const handleAudioUpload = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    setUploadedFile(file || null);
+    setDecodedMessage("");
+    setErrorMessage(null);
+    if (file) {
+      const tempUrl = URL.createObjectURL(file);
+      setAudioSrc(tempUrl);
+    } else {
+      setAudioSrc(null);
+    }
+  }, []);
   const handleDecode = useCallback(() => {
     if (!uploadedFile) {
       setErrorMessage("No audio file selected.");
@@ -214,8 +193,7 @@ export default function IndexPage() {
   useEffect(() => {
     const currentSrc = audioSrc;
     return () => {
-      if (currentSrc && currentSrc.startsWith("blob:"))
-        URL.revokeObjectURL(currentSrc);
+      if (currentSrc && currentSrc.startsWith("blob:")) URL.revokeObjectURL(currentSrc);
     };
   }, [audioSrc]);
 
@@ -272,25 +250,25 @@ export default function IndexPage() {
   return (
     <main className="bg-background min-h-screen px-4 sm:px-12 md:px-24 py-10 md:py-14 text-foreground">
       <div className="flex flex-col gap-4 md:flex-row md:justify-between md:items-center">
-        <h1 className="text-3xl sm:text-4xl font-semibold text-left">
-          Bro Code
-        </h1>
+        <h1 className="text-3xl sm:text-4xl font-semibold text-left">Bro Code</h1>
         <div className="flex items-center justify-center">
           <div className="flex justify-center gap-4 bg-black/40 rounded-full w-fit">
             <button
-              className={`py-3 px-8 rounded-full text-lg font-semibold focus:outline-none transition-colors duration-200 ease-in-out ${activeTab === "encode"
-                ? "bg-foreground text-background "
-                : "text-foreground/60 hover:text-foreground/80"
-                }`}
+              className={`py-3 px-8 rounded-full text-lg font-semibold focus:outline-none transition-colors duration-200 ease-in-out ${
+                activeTab === "encode"
+                  ? "bg-foreground text-background "
+                  : "text-foreground/60 hover:text-foreground/80"
+              }`}
               onClick={() => setActiveTab("encode")}
             >
               Encode
             </button>
             <button
-              className={`py-3 px-8 rounded-full text-lg font-semibold focus:outline-none transition-colors duration-200 ease-in-out ${activeTab === "decode"
-                ? "bg-foreground text-background "
-                : "text-foreground/60 hover:text-foreground/80"
-                }`}
+              className={`py-3 px-8 rounded-full text-lg font-semibold focus:outline-none transition-colors duration-200 ease-in-out ${
+                activeTab === "decode"
+                  ? "bg-foreground text-background "
+                  : "text-foreground/60 hover:text-foreground/80"
+              }`}
               onClick={() => setActiveTab("decode")}
             >
               Decode
@@ -313,9 +291,7 @@ export default function IndexPage() {
       <div className="max-w-3xl mx-auto h-full mt-12 min-h-[70vh] flex items-center flex-col justify-center">
         {activeTab === "encode" && (
           <section className="p-4 md:p-6 w-full">
-            <h2 className="text-2xl font-semibold mb-3 text-foreground">
-              Encode Message
-            </h2>
+            <h2 className="text-2xl font-semibold mb-3 text-foreground">Encode Message</h2>
             <div>
               <label
                 htmlFor="message-input"
@@ -371,9 +347,7 @@ export default function IndexPage() {
 
         {activeTab === "decode" && (
           <section className="space-y-6 p-4 md:p-6 w-full">
-            <h2 className="text-2xl font-semibold mb-4 text-foreground">
-              Decode Message
-            </h2>
+            <h2 className="text-2xl font-semibold mb-4 text-foreground">Decode Message</h2>
             <div>
               <label
                 htmlFor="audio-upload"
@@ -431,9 +405,7 @@ export default function IndexPage() {
 
         {audioSrc && (
           <section className="mt-8 p-4 md:p-6 ">
-            <h3 className="text-xl font-semibold mb-3 text-foreground">
-              Audio Preview
-            </h3>
+            <h3 className="text-xl font-semibold mb-3 text-foreground">Audio Preview</h3>
             <div className="flex items-center gap-4">
               <button
                 onClick={isPlaying ? handlePause : handlePlay}
