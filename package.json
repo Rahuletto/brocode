@@ -15,7 +15,7 @@
     "@remix-run/node": "^2.16.2",
     "@remix-run/react": "^2.16.2",
     "@remix-run/serve": "^2.16.2",
-    "ai": "^4.2.6",
+    "ai": "^5.0.52",
     "crypto-js": "^4.2.0",
     "isbot": "^4.4.0",
     "lamejs": "^1.2.1",
